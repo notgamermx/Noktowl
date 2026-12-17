@@ -357,13 +357,20 @@ async def _icon_svg(_request: Request) -> Response:
     return Response(content=OWL_SVG, media_type="image/svg+xml")
 
 
+async def _icon_png(_request: Request) -> Response:
+    p = Path(__file__).with_name("noktowl-icon.png")
+    if p.is_file():
+        return Response(content=p.read_bytes(), media_type="image/png")
+    return Response(content=OWL_SVG, media_type="image/svg+xml")
+
+
 UI_HTML = """<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>NoktOwl</title>
-<link rel="icon" type="image/svg+xml" href="/icon.svg">
+<link rel="icon" type="image/png" href="/icon.png">
 <style>
   :root {
     --bg:#090a0d; --surface:#111318; --card:rgba(255,255,255,0.035);
@@ -575,7 +582,7 @@ UI_HTML = """<!doctype html>
 <body>
 <header>
   <div class="brand">
-    <div class="orb-mini"><img src="/icon.svg" alt="NoktOwl"></div>
+    <div class="orb-mini"><img src="/icon.png" alt="NoktOwl"></div>
     <span>NoktOwl</span>
     <span class="live-dot" title="Local brain connected"></span>
   </div>
@@ -591,7 +598,7 @@ UI_HTML = """<!doctype html>
   <!-- COMMAND VIEW (Skydive-inspired floating assistant) -->
   <section id="tab-cmd" class="view active">
     <div class="companion">
-      <div class="orb" id="companion-orb"><img src="/icon.svg" alt="NoktOwl"></div>
+      <div class="orb" id="companion-orb"><img src="/icon.png" alt="NoktOwl"></div>
       <div class="companion-title" id="companion-title">What should I do?</div>
       <div class="companion-sub">
         <span class="chip free" id="st-model">Connecting...</span>
@@ -969,6 +976,7 @@ def create_ui_app() -> Starlette:
     return Starlette(
         routes=[
             Route("/", _index, methods=["GET"]),
+            Route("/icon.png", _icon_png, methods=["GET"]),
             Route("/icon.svg", _icon_svg, methods=["GET"]),
             Route("/api/state", _api_state, methods=["GET"]),
             Route("/api/settings", _api_save_settings, methods=["POST"]),
