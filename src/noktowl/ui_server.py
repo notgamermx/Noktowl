@@ -366,191 +366,321 @@ UI_HTML = """<!doctype html>
 <link rel="icon" type="image/svg+xml" href="/icon.svg">
 <style>
   :root {
-    --bg:#0b1120; --surface:#111827; --card:#172033; --border:#26334d;
-    --muted:#94a3b8; --text:#f8fafc; --accent:#38bdf8; --accent2:#0ea5e9;
-    --gold:#fbbf24; --danger:#ef4444; --ok:#22c55e;
+    --bg:#090a0d; --surface:#111318; --card:rgba(255,255,255,0.035);
+    --card-hover:rgba(255,255,255,0.06); --border:rgba(255,255,255,0.085);
+    --border-strong:rgba(255,255,255,0.16); --text:#f4f4f6; --muted:#8e95a5;
+    --accent:#38bdf8; --emerald:#34d399; --amber:#fbbf24; --danger:#f87171;
   }
-  * { box-sizing:border-box; font-family:"Segoe UI Variable","Segoe UI",system-ui,sans-serif; }
-  html, body { height:100%; margin:0; background:var(--bg); color:var(--text); font-size:13.5px; }
-  body { display:flex; flex-direction:column; }
+  * { box-sizing:border-box; font-family:"Segoe UI Variable","Inter","Segoe UI",system-ui,sans-serif; }
+  html, body { height:100%; margin:0; background:var(--bg); color:var(--text); font-size:13.5px; -webkit-font-smoothing:antialiased; }
+  body {
+    display:flex; flex-direction:column; overflow:hidden;
+    background-image: radial-gradient(circle at 50% -10%, rgba(56,189,248,0.14), transparent 55%);
+  }
+
+  /* Top minimal chrome */
   header {
     display:flex; align-items:center; justify-content:space-between;
-    padding:10px 16px; background:var(--surface); border-bottom:1px solid var(--border);
+    padding:12px 16px; border-bottom:1px solid var(--border);
+    backdrop-filter:blur(16px); background:rgba(9,10,13,0.75);
   }
-  .brand { display:flex; align-items:center; gap:10px; font-weight:700; font-size:15px; letter-spacing:0.2px; }
-  .brand img { width:26px; height:26px; border-radius:6px; }
-  .pill { font-size:11px; padding:3px 9px; border-radius:999px; font-weight:600; }
-  .pill.free { background:#14532d; color:#bbf7d0; }
-  .pill.paid { background:#451a03; color:#fde68a; }
-  .pill.info { background:#0c4a6e; color:#bae6fd; }
-  nav { display:flex; gap:4px; }
-  nav button {
+  .brand { display:flex; align-items:center; gap:9px; font-weight:650; font-size:14.5px; letter-spacing:-0.1px; }
+  .orb-mini {
+    width:26px; height:26px; border-radius:8px; padding:2px;
+    background:linear-gradient(135deg, rgba(56,189,248,0.28), rgba(251,191,36,0.22));
+    box-shadow:0 0 14px rgba(56,189,248,0.22);
+    display:flex; align-items:center; justify-content:center;
+  }
+  .orb-mini img { width:22px; height:22px; border-radius:6px; }
+  .live-dot { width:7px; height:7px; border-radius:50%; background:var(--emerald); box-shadow:0 0 8px var(--emerald); }
+  .top-actions { display:flex; gap:4px; }
+  .icon-btn {
     background:transparent; color:var(--muted); border:1px solid transparent;
-    padding:6px 12px; border-radius:8px; cursor:pointer; font-weight:500;
+    border-radius:9px; padding:6px 10px; font-size:12px; font-weight:500; cursor:pointer;
+    display:flex; align-items:center; gap:5px; transition:all .15s ease;
   }
-  nav button:hover { color:var(--text); background:#1e293b; }
-  nav button.active { background:var(--card); color:var(--text); border-color:var(--border); }
-  main { flex:1; overflow:auto; padding:14px 16px; max-width:900px; width:100%; margin:0 auto; }
-  .panel { display:none; }
-  .panel.active { display:flex; flex-direction:column; gap:12px; height:100%; }
-  .card {
-    background:var(--card); border:1px solid var(--border); border-radius:12px; padding:14px 16px;
+  .icon-btn:hover { background:var(--card-hover); color:var(--text); border-color:var(--border); }
+  .icon-btn.active { background:rgba(56,189,248,0.14); color:#e0f2fe; border-color:rgba(56,189,248,0.35); }
+
+  main { flex:1; overflow-y:auto; padding:16px; display:flex; flex-direction:column; gap:14px; }
+  main::-webkit-scrollbar { width:6px; }
+  main::-webkit-scrollbar-thumb { background:rgba(255,255,255,0.12); border-radius:99px; }
+
+  .view { display:none; flex-direction:column; gap:14px; flex:1; }
+  .view.active { display:flex; }
+
+  /* Skydive-style breathing companion header */
+  .companion {
+    display:flex; flex-direction:column; align-items:center; text-align:center;
+    padding:10px 6px 4px;
   }
-  .status-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
-  .stat { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:9px 11px; }
-  .stat .k { font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:0.4px; }
-  .stat .v { font-size:12.5px; font-weight:600; margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  h2 { margin:0 0 10px 0; font-size:14px; font-weight:600; }
-  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:8px; }
-  input, select {
-    background:var(--bg); color:var(--text); border:1px solid #334155;
-    border-radius:8px; padding:8px 10px; font-size:13px;
+  .orb {
+    width:58px; height:58px; border-radius:50%; padding:6px;
+    background:radial-gradient(circle at 30% 30%, rgba(56,189,248,0.32), rgba(15,23,42,0.9));
+    border:1px solid rgba(56,189,248,0.38);
+    box-shadow:0 0 32px rgba(56,189,248,0.22), inset 0 0 18px rgba(56,189,248,0.18);
+    display:flex; align-items:center; justify-content:center;
+    animation: breathe 3.6s ease-in-out infinite;
+    transition: all .25s ease;
   }
-  input:focus, select:focus { outline:none; border-color:var(--accent); }
-  input[type="text"], input[type="password"], input[type="url"], select { flex:1; min-width:160px; }
-  button.primary {
-    background:linear-gradient(135deg,var(--accent),var(--accent2)); color:#082f49;
-    border:none; border-radius:8px; padding:8px 16px; font-weight:700; cursor:pointer;
+  .orb.working {
+    border-color:rgba(251,191,36,0.7);
+    box-shadow:0 0 38px rgba(251,191,36,0.32), inset 0 0 18px rgba(251,191,36,0.25);
+    animation: pulse 1.1s ease-in-out infinite;
   }
-  button.primary:hover { filter:brightness(1.08); }
-  button.secondary {
-    background:#1e293b; color:var(--text); border:1px solid #334155;
-    border-radius:8px; padding:7px 12px; cursor:pointer; font-weight:500;
+  .orb.done {
+    border-color:rgba(52,211,153,0.7);
+    box-shadow:0 0 34px rgba(52,211,153,0.28);
   }
-  button.secondary:hover { background:#273549; }
-  .modes { display:flex; gap:6px; flex-wrap:wrap; }
-  .modes button {
-    background:var(--surface); color:var(--muted); border:1px solid var(--border);
-    border-radius:8px; padding:6px 12px; cursor:pointer; font-weight:500;
+  .orb img { width:40px; height:40px; border-radius:50%; }
+  @keyframes breathe { 0%,100% { transform:scale(1); } 50% { transform:scale(1.04); } }
+  @keyframes pulse { 0%,100% { transform:scale(1); opacity:1; } 50% { transform:scale(1.08); opacity:.88; } }
+  .companion-title { margin-top:10px; font-size:15px; font-weight:600; letter-spacing:-0.2px; }
+  .companion-sub {
+    margin-top:3px; font-size:12px; color:var(--muted);
+    display:flex; align-items:center; gap:6px; flex-wrap:wrap; justify-content:center;
   }
-  .modes button.active { border-color:var(--accent); color:var(--text); background:#0c4a6e; }
+  .chip {
+    font-size:11px; padding:2px 8px; border-radius:999px;
+    background:var(--card); border:1px solid var(--border); color:#cbd5e1;
+  }
+  .chip.free { background:rgba(52,211,153,0.12); border-color:rgba(52,211,153,0.3); color:#a7f3d0; }
+  .chip.paid { background:rgba(251,191,36,0.12); border-color:rgba(251,191,36,0.3); color:#fde68a; }
+
+  /* Floating spotlight command bar */
+  .composer {
+    background:rgba(255,255,255,0.045); border:1px solid var(--border-strong);
+    border-radius:16px; padding:8px 8px 8px 14px;
+    display:flex; align-items:center; gap:8px;
+    box-shadow:0 10px 30px rgba(0,0,0,0.45);
+    transition: border-color .15s ease, box-shadow .15s ease;
+  }
+  .composer:focus-within {
+    border-color:rgba(56,189,248,0.65);
+    box-shadow:0 10px 34px rgba(0,0,0,0.55), 0 0 0 3px rgba(56,189,248,0.12);
+  }
+  .composer input {
+    flex:1; background:transparent; border:none; color:var(--text);
+    font-size:14px; padding:6px 0; outline:none;
+  }
+  .composer input::placeholder { color:#64748b; }
+  .send-btn {
+    width:34px; height:34px; border-radius:11px; border:none; cursor:pointer;
+    background:#f8fafc; color:#090a0d; font-weight:800; font-size:15px;
+    display:flex; align-items:center; justify-content:center; transition:transform .12s ease, opacity .12s;
+  }
+  .send-btn:hover { transform:translateY(-1px); opacity:.92; }
+  .mic-btn {
+    width:34px; height:34px; border-radius:11px; border:1px solid var(--border);
+    background:var(--card); color:#cbd5e1; cursor:pointer; font-size:14px;
+    display:flex; align-items:center; justify-content:center; transition:all .15s;
+  }
+  .mic-btn:hover { border-color:var(--accent); color:var(--accent); }
+
+  /* Segmented mode pill */
+  .mode-bar {
+    display:grid; grid-template-columns:repeat(4,1fr); gap:4px;
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:12px; padding:3px;
+  }
+  .mode-bar button {
+    background:transparent; border:none; color:var(--muted);
+    padding:6px 4px; border-radius:9px; font-size:12px; font-weight:500; cursor:pointer;
+    transition:all .15s ease;
+  }
+  .mode-bar button:hover { color:var(--text); }
+  .mode-bar button.active {
+    background:rgba(255,255,255,0.1); color:#fff;
+    box-shadow:0 1px 4px rgba(0,0,0,0.4);
+  }
+  .mode-hint { font-size:11.5px; color:var(--muted); text-align:center; margin-top:-6px; }
+
+  /* Quick action pills */
+  .quick-pills { display:flex; gap:6px; flex-wrap:wrap; justify-content:center; }
+  .quick-pills button {
+    background:var(--card); border:1px solid var(--border); color:#cbd5e1;
+    border-radius:999px; padding:5px 11px; font-size:11.5px; cursor:pointer; transition:all .15s;
+  }
+  .quick-pills button:hover { background:var(--card-hover); border-color:var(--border-strong); color:#fff; }
+
+  /* Step timeline */
+  .timeline {
+    flex:1; background:var(--surface); border:1px solid var(--border);
+    border-radius:14px; padding:12px; display:flex; flex-direction:column; gap:8px;
+    min-height:170px; overflow-y:auto;
+  }
+  .step {
+    display:flex; align-items:flex-start; gap:9px; padding:7px 9px;
+    border-radius:10px; background:var(--card); border:1px solid rgba(255,255,255,0.04);
+    font-size:12.5px; line-height:1.4;
+  }
+  .step .dot { width:7px; height:7px; border-radius:50%; margin-top:5px; flex-shrink:0; background:var(--accent); }
+  .step.ok .dot { background:var(--emerald); }
+  .step.warn .dot { background:var(--amber); }
+  .step.err .dot { background:var(--danger); }
+  .step .label { color:#e2e8f0; word-break:break-word; }
+  details { margin-top:auto; font-size:11.5px; color:var(--muted); }
+  details summary { cursor:pointer; padding:4px 2px; }
   pre {
-    background:#050914; border:1px solid #1e293b; border-radius:10px; padding:12px;
-    overflow:auto; flex:1; min-height:170px; max-height:290px; font-size:12px;
-    line-height:1.45; white-space:pre-wrap; margin:8px 0 0 0; color:#cbd5e1;
+    background:#050608; border:1px solid var(--border); border-radius:10px;
+    padding:10px; font-size:11.5px; overflow:auto; max-height:180px;
+    white-space:pre-wrap; color:#94a3b8; margin:6px 0 0;
   }
-  .hint { color:var(--muted); font-size:12px; line-height:1.4; }
-  .quick-bar { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:8px; }
-  table { width:100%; border-collapse:collapse; font-size:12px; }
-  th, td { text-align:left; padding:7px 8px; border-bottom:1px solid var(--border); }
-  th { color:var(--muted); font-weight:600; }
-  .status-ok { color:var(--ok); }
-  .status-err { color:#fca5a5; }
+
+  /* Secondary screens (Providers / Settings / Logs) */
+  .card {
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:14px; padding:14px; display:flex; flex-direction:column; gap:10px;
+  }
+  .card h2 { margin:0; font-size:13.5px; font-weight:600; color:#f8fafc; }
+  .field { display:flex; flex-direction:column; gap:4px; }
+  .field label { font-size:11.5px; color:var(--muted); }
+  .field input, .field select {
+    background:var(--bg); color:var(--text); border:1px solid var(--border-strong);
+    border-radius:10px; padding:8px 10px; font-size:13px; outline:none;
+  }
+  .field input:focus, .field select:focus { border-color:var(--accent); }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .btn-primary {
+    background:#f8fafc; color:#090a0d; border:none; border-radius:10px;
+    padding:8px 14px; font-weight:650; font-size:12.5px; cursor:pointer;
+  }
+  .btn-primary:hover { opacity:.9; }
+  .btn-ghost {
+    background:var(--card); color:var(--text); border:1px solid var(--border);
+    border-radius:10px; padding:7px 12px; font-size:12.5px; cursor:pointer;
+  }
+  .btn-ghost:hover { background:var(--card-hover); border-color:var(--border-strong); }
+  .preset-item {
+    display:flex; justify-content:space-between; align-items:center; gap:10px;
+    padding:9px 10px; border-radius:10px; background:var(--card); border:1px solid var(--border);
+  }
+  .preset-meta { display:flex; flex-direction:column; gap:2px; min-width:0; }
+  .preset-title { font-size:12.5px; font-weight:600; display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+  .preset-desc { font-size:11.5px; color:var(--muted); }
+  .status-ok { color:var(--emerald); }
+  .status-err { color:var(--danger); }
+
   footer {
-    padding:7px 16px; background:var(--surface); border-top:1px solid var(--border);
-    display:flex; justify-content:space-between; font-size:11.5px; color:var(--muted);
+    padding:8px 16px; border-top:1px solid var(--border); background:rgba(9,10,13,0.85);
+    display:flex; justify-content:space-between; align-items:center;
+    font-size:11px; color:var(--muted);
+  }
+  kbd {
+    background:var(--card); border:1px solid var(--border-strong); border-radius:5px;
+    padding:1px 5px; font-size:10.5px; color:#cbd5e1;
   }
 </style>
 </head>
 <body>
 <header>
   <div class="brand">
-    <img src="/icon.svg" alt="NoktOwl">
+    <div class="orb-mini"><img src="/icon.svg" alt="NoktOwl"></div>
     <span>NoktOwl</span>
-    <span class="pill free">100% Free &amp; Local First</span>
+    <span class="live-dot" title="Local brain connected"></span>
   </div>
-  <nav>
-    <button class="active" onclick="showTab('cmd', this)">Command</button>
-    <button onclick="showTab('providers', this)">Providers</button>
-    <button onclick="showTab('settings', this)">Settings</button>
-    <button onclick="showTab('logs', this)">Logs</button>
-  </nav>
+  <div class="top-actions">
+    <button class="icon-btn active" id="nav-cmd" onclick="showTab('cmd')">Ask</button>
+    <button class="icon-btn" id="nav-providers" onclick="showTab('providers')">Providers</button>
+    <button class="icon-btn" id="nav-settings" onclick="showTab('settings')">Settings</button>
+    <button class="icon-btn" id="nav-logs" onclick="showTab('logs')">Logs</button>
+  </div>
 </header>
 
 <main>
-  <section id="tab-cmd" class="panel active">
-    <div class="status-grid">
-      <div class="stat"><div class="k">Active Model</div><div class="v" id="st-model">Connecting...</div></div>
-      <div class="stat"><div class="k">Safety Decider</div><div class="v" id="st-decider">local (offline)</div></div>
-      <div class="stat"><div class="k">Voice Input</div><div class="v" id="st-stt">parakeet:v3</div></div>
-      <div class="stat"><div class="k">Push-to-Talk</div><div class="v" id="st-hotkey">Ctrl+Shift+Space</div></div>
+  <!-- COMMAND VIEW (Skydive-inspired floating assistant) -->
+  <section id="tab-cmd" class="view active">
+    <div class="companion">
+      <div class="orb" id="companion-orb"><img src="/icon.svg" alt="NoktOwl"></div>
+      <div class="companion-title" id="companion-title">What should I do?</div>
+      <div class="companion-sub">
+        <span class="chip free" id="st-model">Connecting...</span>
+        <span class="chip" id="st-decider">local safety</span>
+        <span class="chip" id="st-hotkey">Ctrl+Shift+Space</span>
+      </div>
     </div>
 
-    <div class="card" style="flex:1; display:flex; flex-direction:column;">
-      <div class="row" style="justify-content:space-between; margin-bottom:10px;">
-        <div class="modes">
-          <button class="active" data-mode="dry-run" onclick="setMode('dry-run', this)">Dry-run (Safe)</button>
-          <button data-mode="background" onclick="setMode('background', this)">Background</button>
-          <button data-mode="drive" onclick="setMode('drive', this)">Drive</button>
-          <button data-mode="guide" onclick="setMode('guide', this)">Guide</button>
-        </div>
-        <button class="secondary" onclick="runDemo()">Try Offline Demo</button>
-      </div>
-      <div id="mode-note" class="hint">Dry-run plans actions on your screen and clicks nothing. Press Esc twice at any time to stop everything.</div>
+    <div class="composer">
+      <input id="cmd-input" type="text" placeholder="Ask NoktOwl to click, type, or search..." onkeydown="if(event.key==='Enter') runCmd(false)">
+      <button class="mic-btn" title="Voice push-to-talk (hold your hotkey)" onclick="showTab('settings')">🎤</button>
+      <button class="send-btn" title="Run command" onclick="runCmd(false)">↑</button>
+    </div>
 
-      <div class="row" style="margin-top:10px;">
-        <input id="cmd-input" type="text" placeholder="Tell NoktOwl what to do (e.g. 'scroll down', 'open notepad', 'search for weather')..." onkeydown="if(event.key==='Enter') runCmd(false)">
-        <button class="primary" onclick="runCmd(false)">Run</button>
-      </div>
+    <div class="mode-bar">
+      <button class="active" data-mode="dry-run" onclick="setMode('dry-run', this)">Dry-run</button>
+      <button data-mode="background" onclick="setMode('background', this)">Background</button>
+      <button data-mode="drive" onclick="setMode('drive', this)">Drive</button>
+      <button data-mode="guide" onclick="setMode('guide', this)">Guide</button>
+    </div>
+    <div class="mode-hint" id="mode-note">Plans every click and key on your screen without acting.</div>
 
-      <div class="quick-bar">
-        <span class="hint">Quick start:</span>
-        <button class="secondary" onclick="showTab('providers', document.querySelectorAll('nav button')[1])">Configure Ollama / Free API</button>
-        <button class="secondary" onclick="showTab('settings', document.querySelectorAll('nav button')[2])">Voice &amp; Hotkey</button>
-      </div>
+    <div class="quick-pills">
+      <button onclick="runDemo()">✨ Try Offline Demo</button>
+      <button onclick="quickAsk('scroll down')">↓ Scroll down</button>
+      <button onclick="showTab('providers')">⚡ Free APIs &amp; Ollama</button>
+    </div>
 
-      <pre id="cmd-output">NoktOwl is ready.
-• Click "Try Offline Demo" to test screen capture &amp; planning with zero setup.
-• Or install Ollama (ollama pull qwen2.5vl:7b) / pick a Free Plan preset in Providers.
-• Press Esc twice at any time to stop everything.</pre>
+    <div class="timeline" id="timeline">
+      <div class="step ok"><span class="dot"></span><span class="label">Ready. 100% free local defaults active — zero data leaves your PC unless you pick a cloud provider.</span></div>
+      <details>
+        <summary>Raw output</summary>
+        <pre id="cmd-output">Waiting for your first command...</pre>
+      </details>
     </div>
   </section>
 
-  <section id="tab-providers" class="panel">
+  <!-- PROVIDERS VIEW (FreeLLMAPI & OpenCode-inspired) -->
+  <section id="tab-providers" class="view">
     <div class="card">
-      <h2>Active &amp; Backup Provider</h2>
-      <div class="row">
-        <label style="min-width:130px;">Primary Model</label>
+      <h2>Active &amp; Backup Model</h2>
+      <div class="field">
+        <label>Primary Model (default: free local Ollama)</label>
         <input id="set-provider" type="text" placeholder="ollama:qwen2.5vl:7b">
       </div>
-      <div class="row">
-        <label style="min-width:130px;">Backup (on limit)</label>
+      <div class="field">
+        <label>Backup Provider on rate limit (asks consent before sending screen)</label>
         <input id="set-fallback" type="text" placeholder="Optional: custom:gemini-free">
       </div>
-      <div class="hint">NoktOwl defaults to free local models and never auto-switches to a paid service. Before sending your screen to a backup service, NoktOwl always asks for consent.</div>
-      <div class="row" style="margin-top:10px;">
-        <button class="primary" onclick="saveProviderSelection()">Save Active / Backup</button>
-        <span id="provider-save-msg" class="hint"></span>
+      <div class="row">
+        <button class="btn-primary" onclick="saveProviderSelection()">Save Model</button>
+        <span id="provider-save-msg" class="preset-desc"></span>
       </div>
     </div>
 
     <div class="card">
       <h2>Add Custom OpenAI-Compatible API</h2>
+      <div class="field"><label>Name</label><input id="cp-name" type="text" placeholder="my-api"></div>
+      <div class="field"><label>Base URL</label><input id="cp-url" type="url" placeholder="https://.../v1"></div>
+      <div class="field"><label>Model Name (vision capable)</label><input id="cp-model" type="text" placeholder="model-id"></div>
+      <div class="field"><label>API Key (optional — stored in Windows Credential Manager)</label><input id="cp-key" type="password" placeholder="Never saved in plain text"></div>
       <div class="row">
-        <input id="cp-name" type="text" placeholder="Name (e.g. my-api)">
-        <input id="cp-url" type="url" placeholder="Base URL (https://.../v1)">
+        <button class="btn-ghost" onclick="testCustomProvider()">Test Connection &amp; Vision</button>
+        <button class="btn-primary" onclick="saveCustomProvider()">Save Provider</button>
       </div>
-      <div class="row">
-        <input id="cp-model" type="text" placeholder="Model name (must support images)">
-        <input id="cp-key" type="password" placeholder="API Key (optional; saved in Windows Credential Manager)">
-      </div>
-      <div class="row">
-        <button class="secondary" onclick="testCustomProvider()">Test Connection &amp; Vision</button>
-        <button class="primary" onclick="saveCustomProvider()">Save Provider</button>
-      </div>
-      <div id="cp-test-result" class="hint"></div>
+      <div id="cp-test-result" class="preset-desc"></div>
     </div>
 
     <div class="card">
-      <h2>Built-in Presets (Local Free, Free Plan &amp; Optional BYOK)</h2>
-      <table id="presets-table"><thead><tr><th>Provider</th><th>Plan</th><th>Model</th><th>Notes</th><th></th></tr></thead><tbody></tbody></table>
+      <h2>Presets — Local Free, Free Plan &amp; Optional BYOK</h2>
+      <div id="presets-list" style="display:flex; flex-direction:column; gap:8px;"></div>
     </div>
 
     <div class="card">
-      <h2>Local Vision Models (RAM / GPU Memory Guide)</h2>
-      <table id="local-models-table"><thead><tr><th>Model</th><th>RAM</th><th>GPU VRAM</th><th>Notes</th></tr></thead><tbody></tbody></table>
+      <h2>Local Vision Models (RAM / VRAM Guide)</h2>
+      <div id="local-models-list" style="display:flex; flex-direction:column; gap:8px;"></div>
     </div>
   </section>
 
-  <section id="tab-settings" class="panel">
+  <!-- SETTINGS VIEW -->
+  <section id="tab-settings" class="view">
     <div class="card">
-      <h2>Voice, Hotkey, Monitor &amp; Safety</h2>
-      <div class="row">
-        <label style="min-width:165px;">Push-to-talk hotkey</label>
+      <h2>Voice, Hotkey &amp; Display</h2>
+      <div class="field">
+        <label>Push-to-talk hotkey</label>
         <input id="set-hotkey" type="text" value="Ctrl+Shift+Space">
       </div>
-      <div class="row">
-        <label style="min-width:165px;">Speech-to-text (local)</label>
+      <div class="field">
+        <label>Speech-to-text (local)</label>
         <select id="set-stt">
           <option value="parakeet:v3">Parakeet v3 (local, recommended)</option>
           <option value="whisper:small">Whisper Small (local, 99 languages)</option>
@@ -558,43 +688,46 @@ UI_HTML = """<!doctype html>
           <option value="off">Off (typed commands only)</option>
         </select>
       </div>
-      <div class="row">
-        <label style="min-width:165px;">Decision model</label>
+      <div class="field">
+        <label>Decision model</label>
         <input id="set-decider" type="text" value="local">
       </div>
-      <div class="row">
-        <label style="min-width:165px;">Display / Monitor</label>
+      <div class="field">
+        <label>Monitor</label>
         <select id="set-display"></select>
       </div>
       <div class="row">
-        <label><input id="set-speak" type="checkbox"> Speak replies using built-in Windows voice</label>
-        <button class="secondary" onclick="testVoice()">Test Voice</button>
+        <label style="font-size:12.5px;"><input id="set-speak" type="checkbox"> Speak replies (built-in Windows voice)</label>
+        <button class="btn-ghost" onclick="testVoice()">Test Voice</button>
       </div>
       <div class="row">
-        <label><input id="set-drive" type="checkbox"> Allow Drive mode (mouse &amp; keyboard control)</label>
+        <label style="font-size:12.5px;"><input id="set-drive" type="checkbox"> Allow Drive mode (mouse &amp; keyboard control)</label>
       </div>
       <div class="row">
-        <label><input id="set-confirm" type="checkbox" checked> Ask before sending, deleting, paying, or passwords</label>
+        <label style="font-size:12.5px;"><input id="set-confirm" type="checkbox" checked> Ask before sending, deleting, paying, or passwords</label>
       </div>
       <div class="row">
-        <button class="primary" onclick="saveSettings()">Save Settings</button>
-        <span id="settings-msg" class="hint"></span>
+        <button class="btn-primary" onclick="saveSettings()">Save Settings</button>
+        <span id="settings-msg" class="preset-desc"></span>
       </div>
     </div>
   </section>
 
-  <section id="tab-logs" class="panel">
-    <div class="card" style="flex:1; display:flex; flex-direction:column;">
-      <h2>Log File</h2>
-      <div id="log-path" class="hint"></div>
-      <div class="row" style="margin-top:8px;"><button class="secondary" onclick="loadLogs()">Refresh Logs</button></div>
-      <pre id="log-content">Loading...</pre>
+  <!-- LOGS VIEW -->
+  <section id="tab-logs" class="view">
+    <div class="card" style="flex:1;">
+      <div class="row" style="justify-content:space-between;">
+        <h2>Log File</h2>
+        <button class="btn-ghost" onclick="loadLogs()">Refresh</button>
+      </div>
+      <div id="log-path" class="preset-desc"></div>
+      <pre id="log-content" style="flex:1; max-height:none;">Loading...</pre>
     </div>
   </section>
 </main>
 
 <footer>
-  <span>Safety: Esc twice stops everything • Never reads password fields • Zero telemetry</span>
+  <span><kbd>Esc</kbd> <kbd>Esc</kbd> stops everything • No telemetry</span>
   <span id="foot-ver">NoktOwl</span>
 </footer>
 
@@ -602,25 +735,52 @@ UI_HTML = """<!doctype html>
 let currentMode = 'dry-run';
 let appState = null;
 
-function showTab(name, btn) {
-  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
-  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+function showTab(name) {
+  document.querySelectorAll('.view').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.icon-btn').forEach(b => b.classList.remove('active'));
   document.getElementById('tab-' + name).classList.add('active');
+  const btn = document.getElementById('nav-' + name);
   if (btn) btn.classList.add('active');
   if (name === 'logs') loadLogs();
 }
 
 function setMode(mode, btn) {
   currentMode = mode;
-  document.querySelectorAll('.modes button').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.mode-bar button').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
   const notes = {
-    'dry-run': 'Dry-run plans actions on your screen and clicks nothing. Press Esc twice to stop.',
-    'background': 'Background acts inside one chosen app via UI Automation. Modifier shortcuts (Ctrl+S) require Drive mode on Windows.',
-    'drive': 'Drive uses your real mouse and keyboard. Move the mouse or press Esc twice to take over immediately.',
-    'guide': 'Guide explains steps and highlights on screen without clicking or typing.'
+    'dry-run': 'Plans every click and key on your screen without acting.',
+    'background': 'Acts inside one app via UI Automation (shortcuts need Drive mode on Windows).',
+    'drive': 'Uses your mouse and keyboard. Move the mouse or press Esc twice to take over.',
+    'guide': 'Explains and highlights steps on screen without clicking or typing.'
   };
   document.getElementById('mode-note').textContent = notes[mode];
+}
+
+function setOrb(state, title) {
+  const orb = document.getElementById('companion-orb');
+  orb.className = 'orb' + (state ? ' ' + state : '');
+  if (title) document.getElementById('companion-title').textContent = title;
+}
+
+function renderTimeline(rawText, errText) {
+  const tl = document.getElementById('timeline');
+  const steps = [];
+  (rawText || '').split(/\\r?\\n/).forEach(line => {
+    const t = line.trim();
+    if (t.includes('capture:')) steps.push({ cls: 'ok', text: 'Captured screen: ' + t.split('capture:')[1].trim() });
+    else if (t.includes('say:')) steps.push({ cls: 'ok', text: 'Reply: ' + t.split('say:')[1].trim() });
+    else if (t.includes('would post:')) steps.push({ cls: '', text: 'Planned: ' + t.split('would post:')[1].trim() });
+    else if (t.includes('result:')) steps.push({ cls: 'ok', text: t.split('result:')[1].trim() });
+    else if (t.includes('gate: confirm')) steps.push({ cls: 'warn', text: 'Safety gate: requires confirmation' });
+  });
+  if (errText && errText.trim()) steps.push({ cls: 'err', text: errText.trim().slice(0, 260) });
+  if (!steps.length) steps.push({ cls: '', text: (rawText || 'Done.').trim().slice(0, 220) });
+
+  tl.innerHTML = steps.map(s => `<div class="step ${s.cls}"><span class="dot"></span><span class="label"></span></div>`).join('')
+    + `<details><summary>Raw output</summary><pre id="cmd-output"></pre></details>`;
+  tl.querySelectorAll('.step .label').forEach((el, i) => { el.textContent = steps[i].text; });
+  document.getElementById('cmd-output').textContent = (rawText || '') + (errText ? '\\n' + errText : '');
 }
 
 async function loadState(attempt = 0) {
@@ -630,8 +790,7 @@ async function loadState(attempt = 0) {
     appState = await res.json();
 
     document.getElementById('st-model').textContent = appState.provider;
-    document.getElementById('st-decider').textContent = appState.decider;
-    document.getElementById('st-stt').textContent = appState.stt;
+    document.getElementById('st-decider').textContent = 'safety: ' + appState.decider;
     document.getElementById('st-hotkey').textContent = appState.ptt_hotkey || 'Ctrl+Shift+Space';
     document.getElementById('foot-ver').textContent = 'NoktOwl v' + appState.version;
 
@@ -654,28 +813,30 @@ async function loadState(attempt = 0) {
     });
     disp.value = String(appState.display || 0);
 
-    const ptbody = document.querySelector('#presets-table tbody');
-    ptbody.innerHTML = '';
+    const plist = document.getElementById('presets-list');
+    plist.innerHTML = '';
     (appState.catalog.presets || []).forEach(p => {
-      const tr = document.createElement('tr');
       const cls = p.tier === 'paid' ? 'paid' : 'free';
       const spec = p.vendor === 'openai-compatible' ? `custom:${p.id}` : `${p.vendor}:${p.default_model}`;
-      tr.innerHTML = `<td><b>${p.name}</b></td><td><span class="pill ${cls}">${p.label}</span></td><td><code>${p.default_model}</code></td><td>${p.notes}</td><td><button class="secondary" onclick="usePreset('${spec}','${p.id}','${p.base_url}','${p.default_model}')">Use</button></td>`;
-      ptbody.appendChild(tr);
+      const div = document.createElement('div');
+      div.className = 'preset-item';
+      div.innerHTML = `<div class="preset-meta"><div class="preset-title">${p.name} <span class="chip ${cls}">${p.label}</span></div><div class="preset-desc">${p.default_model} — ${p.notes}</div></div><button class="btn-ghost" onclick="usePreset('${spec}','${p.id}','${p.base_url}','${p.default_model}')">Use</button>`;
+      plist.appendChild(div);
     });
 
-    const ltbody = document.querySelector('#local-models-table tbody');
-    ltbody.innerHTML = '';
+    const llist = document.getElementById('local-models-list');
+    llist.innerHTML = '';
     (appState.catalog.local_vision_models || []).forEach(m => {
-      const tr = document.createElement('tr');
-      tr.innerHTML = `<td><b>${m.display_name}</b><br><code>ollama:${m.model_id}</code></td><td>${m.ram_gb} GB</td><td>${m.vram_gb} GB</td><td>${m.notes}</td>`;
-      ltbody.appendChild(tr);
+      const div = document.createElement('div');
+      div.className = 'preset-item';
+      div.innerHTML = `<div class="preset-meta"><div class="preset-title">${m.display_name} <span class="chip free">${m.ram_gb}GB RAM · ${m.vram_gb}GB VRAM</span></div><div class="preset-desc"><code>ollama pull ${m.model_id}</code> — ${m.notes}</div></div>`;
+      llist.appendChild(div);
     });
   } catch (err) {
-    if (attempt < 5) {
+    if (attempt < 6) {
       setTimeout(() => loadState(attempt + 1), 600);
     } else {
-      document.getElementById('st-model').textContent = 'Offline (retry failed)';
+      document.getElementById('st-model').textContent = 'Server offline';
     }
   }
 }
@@ -713,7 +874,7 @@ async function testCustomProvider() {
     })
   });
   const d = await res.json();
-  el.className = 'hint ' + (d.ok && d.vision_ok ? 'status-ok' : 'status-err');
+  el.className = 'preset-desc ' + (d.ok && d.vision_ok ? 'status-ok' : 'status-err');
   el.textContent = d.message;
 }
 
@@ -728,7 +889,7 @@ async function saveCustomProvider() {
     })
   });
   const d = await res.json();
-  document.getElementById('cp-test-result').textContent = d.ok ? 'Provider saved (API key stored in Windows Credential Manager).' : d.error;
+  document.getElementById('cp-test-result').textContent = d.ok ? 'Saved (API key stored in Windows Credential Manager).' : d.error;
   document.getElementById('cp-key').value = '';
   loadState();
 }
@@ -747,8 +908,13 @@ async function saveSettings() {
     })
   });
   const d = await res.json();
-  document.getElementById('settings-msg').textContent = d.ok ? 'Settings saved.' : (d.error || 'Error');
+  document.getElementById('settings-msg').textContent = d.ok ? 'Saved!' : (d.error || 'Error');
   loadState();
+}
+
+async function quickAsk(text) {
+  document.getElementById('cmd-input').value = text;
+  await runCmd(false);
 }
 
 async function runDemo() {
@@ -759,17 +925,18 @@ async function runDemo() {
 async function runCmd(demo = false) {
   const text = document.getElementById('cmd-input').value.trim();
   if (!text) return;
-  const out = document.getElementById('cmd-output');
-  out.textContent = demo ? 'Running offline demo... (no model or network needed)' : 'Running... (Press Esc twice to stop)';
+  setOrb('working', demo ? 'Running offline demo...' : 'Working on it...');
   try {
     const res = await fetch('/api/run', {
       method: 'POST', headers: {'content-type':'application/json'},
       body: JSON.stringify({ text, mode: demo ? 'dry-run' : currentMode, demo })
     });
     const d = await res.json();
-    out.textContent = (d.output || '') + (d.error ? '\\n' + d.error : '');
+    renderTimeline(d.output, d.error);
+    setOrb(d.ok ? 'done' : '', d.ok ? 'Done' : 'Needs attention');
   } catch (err) {
-    out.textContent = 'Error contacting local NoktOwl server: ' + err;
+    renderTimeline('', 'Could not reach local NoktOwl server: ' + err);
+    setOrb('', 'Connection error');
   }
 }
 
@@ -783,7 +950,7 @@ async function testVoice() {
 async function loadLogs() {
   const res = await fetch('/api/logs');
   const d = await res.json();
-  document.getElementById('log-path').textContent = 'Log file: ' + d.path;
+  document.getElementById('log-path').textContent = d.path;
   document.getElementById('log-content').textContent = d.content;
 }
 

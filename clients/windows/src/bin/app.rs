@@ -110,7 +110,7 @@ mod win_app {
             if Path::new(edge).is_file() {
                 let _ = Command::new(edge)
                     .arg(format!("--app={UI_URL}"))
-                    .arg("--window-size=820,620")
+                    .arg("--window-size=480,680")
                     .spawn();
                 return;
             }
