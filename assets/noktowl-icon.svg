@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0F172A"/>
+      <stop offset="100%" stop-color="#1E293B"/>
+    </linearGradient>
+    <linearGradient id="owlBody" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#334155"/>
+      <stop offset="100%" stop-color="#1E293B"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FBBF24"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
+    </linearGradient>
+  </defs>
+  <!-- Rounded night sky badge -->
+  <rect x="24" y="24" width="464" height="464" rx="108" fill="url(#bg)" stroke="#38BDF8" stroke-width="10" stroke-opacity="0.35"/>
+  <!-- Crescent moon accent -->
+  <path d="M396 86a42 42 0 1 0 38 58 34 34 0 1 1-38-58z" fill="#38BDF8" opacity="0.85"/>
+  <!-- Owl ear tufts -->
+  <path d="M132 184 L118 112 L188 156 Z" fill="#475569"/>
+  <path d="M380 184 L394 112 L324 156 Z" fill="#475569"/>
+  <!-- Owl body / head silhouette -->
+  <path d="M136 220 C136 146 196 132 256 132 C316 132 376 146 376 220 L376 314 C376 382 324 426 256 426 C188 426 136 382 136 314 Z" fill="url(#owlBody)" stroke="#64748B" stroke-width="6"/>
+  <!-- Facial disc -->
+  <circle cx="204" cy="238" r="56" fill="#0F172A" stroke="#38BDF8" stroke-width="6"/>
+  <circle cx="308" cy="238" r="56" fill="#0F172A" stroke="#38BDF8" stroke-width="6"/>
+  <!-- Glowing owl eyes -->
+  <circle cx="204" cy="238" r="30" fill="url(#gold)"/>
+  <circle cx="308" cy="238" r="30" fill="url(#gold)"/>
+  <circle cx="204" cy="238" r="14" fill="#0F172A"/>
+  <circle cx="308" cy="238" r="14" fill="#0F172A"/>
+  <circle cx="196" cy="229" r="6" fill="#FFFFFF"/>
+  <circle cx="300" cy="229" r="6" fill="#FFFFFF"/>
+  <!-- Beak -->
+  <path d="M256 264 L236 296 L256 322 L276 296 Z" fill="url(#gold)"/>
+  <!-- Chest feathers -->
+  <path d="M210 356 Q256 382 302 356" fill="none" stroke="#38BDF8" stroke-width="8" stroke-linecap="round" opacity="0.6"/>
+  <path d="M226 384 Q256 402 286 384" fill="none" stroke="#38BDF8" stroke-width="6" stroke-linecap="round" opacity="0.4"/>
+</svg>

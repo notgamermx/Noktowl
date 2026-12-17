@@ -1,0 +1,8 @@
+{
+  "about": "Models that passed the NoktOwl benchmark. noktowl models marks them 'tested with NoktOwl'. Add an id only after it passes the benchmark.",
+  "updated": "2026-12-15",
+  "models": {
+    "openrouter": [],
+    "vercel": []
+  }
+}

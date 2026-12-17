@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=NoktOwl
+Comment=Free, open-source voice and screen desktop assistant
+Exec=noktowl
+Icon=noktowl
+Terminal=true
+Categories=Utility;
