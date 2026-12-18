@@ -45,7 +45,12 @@ if sys.platform == "win32":
         ]
 
     _advapi32 = ctypes.WinDLL("advapi32", use_last_error=True)
-    _advapi32.CredReadW.argtypes = [wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, ctypes.POINTER(ctypes.POINTER(_CREDENTIALW))]
+    _advapi32.CredReadW.argtypes = [
+        wintypes.LPCWSTR,
+        wintypes.DWORD,
+        wintypes.DWORD,
+        ctypes.POINTER(ctypes.POINTER(_CREDENTIALW)),
+    ]
     _advapi32.CredReadW.restype = wintypes.BOOL
     _advapi32.CredWriteW.argtypes = [ctypes.POINTER(_CREDENTIALW), wintypes.DWORD]
     _advapi32.CredWriteW.restype = wintypes.BOOL
