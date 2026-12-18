@@ -235,6 +235,50 @@ pub fn is_focus_key(cmd: &Command) -> bool {
     }
 }
 
+// Detect a second NoktOwl agent typed into a terminal. The Python gate
+// checks both the literal text and the shell-normalized reading, so quoting
+// tricks such as no''ktowl cannot bypass this rule.
+fn agent_command(text: &str) -> Option<Action> {
+    static COMMAND: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
+    let command = COMMAND.get_or_init(|| {
+        regex::Regex::new(r"(?i)(?:noktowl)(?:-client)?(?:\\.exe)?\\s+(?:run|serve|connect|mcp)\\b")
+            .expect("agent command pattern compiles")
+    });
+    let mut readings = vec![text.to_string(), normalize_for_deny(text)];
+    readings.dedup();
+    for reading in readings {
+        for found in command.find_iter(&reading) {
+            let start = found.start();
+            let mut j = start;
+            while j > 0 && (reading.as_bytes()[j - 1].is_ascii_whitespace()
+                || matches!(reading.as_bytes()[j - 1], b'\\'' | b'"' | b'('))
+            {
+                j -= 1;
+            }
+            let at_command = j == 0
+                || matches!(reading.as_bytes()[j - 1], b';' | b'&' | b'|' | b'\\n' | b'\\r')
+                || reading[j..start].chars().any(|ch| LINE_BREAKS.contains(&ch));
+            if !at_command {
+                continue;
+            }
+
+            let tail = &reading[found.end()..];
+            let end = tail.find([';', '&', '|', '\\n', '\\r', ')', '`']).unwrap_or(tail.len());
+            let args = tail[..end].to_ascii_lowercase();
+            let words: Vec<&str> = args.split_ascii_whitespace().collect();
+            let checks_off = words.iter().any(|word| word.starts_with("--y") || word.starts_with("--no-c"))
+                || words.iter().enumerate().any(|(i, word)| {
+                    (*word == "--confirmations" && words.get(i + 1) == Some(&"off"))
+                        || (*word == "--confirm" && words.get(i + 1) == Some(&"yes"))
+                        || *word == "--confirmations=off"
+                        || *word == "--confirm=yes"
+                });
+            return Some(if checks_off { Action::Deny } else { Action::Confirm });
+        }
+    }
+    None
+}
+
 /// The rule layer of one gate (one session).
 #[derive(Debug, Clone)]
 pub struct Rules {
@@ -331,6 +375,14 @@ impl Rules {
             // backslashes, which are path separators on Windows.
             if deny_text(&normalize_for_deny(text)) || (self.platform == Platform::Windows && windows_deny_text(text)) {
                 return Some(Verdict::new(Action::Deny, "dangerous shell text"));
+            }
+            if let Some(action) = agent_command(text) {
+                let reason = if action == Action::Deny {
+                    "starts another NoktOwl agent with its checks off"
+                } else {
+                    "starts another NoktOwl agent"
+                };
+                return Some(Verdict::new(action, reason));
             }
             // Python asks for a Defender change only after its NoktOwl
             // agent deny; the Rust agent rules (#346) go before this line.
@@ -658,6 +710,28 @@ mod tests {
             ..Command::default()
         });
         assert!(r.held.is_empty());
+    }
+
+    #[test]
+    fn typed_noktowl_agent_commands_are_confirmed_or_denied() {
+        let mac = Rules::new(Platform::Macos);
+        let typed = |text: &str| Command {
+            verb: "type".into(),
+            text: Some(text.into()),
+            ..Command::default()
+        };
+        for text in [
+            "noktowl run --live --yes-live --text hi",
+            "no''ktowl run --live --yes-live --text hi",
+        ] {
+            let verdict = mac.rule_check(&typed(text), &[]).unwrap();
+            assert_eq!(verdict.action, Action::Deny, "{text}");
+            assert_eq!(verdict.reason, "starts another NoktOwl agent with its checks off");
+        }
+        let verdict = mac.rule_check(&typed("noktowl run --text hi"), &[]).unwrap();
+        assert_eq!(verdict.action, Action::Confirm);
+        assert_eq!(verdict.reason, "starts another NoktOwl agent");
+        assert!(mac.rule_check(&typed("Please type noktowl run --live --yes-live"), &[]).is_none());
     }
 
     #[test]
