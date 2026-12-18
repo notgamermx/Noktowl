@@ -250,8 +250,9 @@ fn agent_command(text: &str) -> Option<Action> {
                 noktowl(?:-client)?(?:\.exe)?["']?
             )
             \s+(?:run|serve|connect|mcp)\b
-            "#
-        ).expect("agent command pattern compiles")
+            "#,
+        )
+        .expect("agent command pattern compiles")
     });
 
     let join_continuations = |s: &str| {
@@ -268,18 +269,14 @@ fn agent_command(text: &str) -> Option<Action> {
         }
         out
     };
-    let readings = [
-        join_continuations(text),
-        join_continuations(&normalize_for_deny(text)),
-    ];
+    let readings = [join_continuations(text), join_continuations(&normalize_for_deny(text))];
 
     let mut confirmation = false;
     for reading in readings.iter() {
         for found in command.find_iter(reading) {
             let prefix = &reading[..found.start()];
-            let trimmed = prefix.trim_end_matches(|ch: char| {
-                ch.is_whitespace() || matches!(ch, '\'' | '"' | '(' | '\u{60}')
-            });
+            let trimmed =
+                prefix.trim_end_matches(|ch: char| ch.is_whitespace() || matches!(ch, '\'' | '"' | '(' | '\u{60}'));
             let at_command = trimmed.is_empty()
                 || trimmed.ends_with(';')
                 || trimmed.ends_with('&')
@@ -317,14 +314,15 @@ fn agent_command(text: &str) -> Option<Action> {
             }
             let args = tail[..end].to_ascii_lowercase();
             let words: Vec<&str> = args.split_ascii_whitespace().collect();
-            let checks_off = words.iter().any(|word| {
-                word.starts_with("--y") || word.starts_with("--no-c")
-            }) || words.iter().enumerate().any(|(i, word)| {
-                (*word == "--confirmations" && words.get(i + 1) == Some(&"off"))
-                    || (*word == "--confirm" && words.get(i + 1) == Some(&"yes"))
-                    || *word == "--confirmations=off"
-                    || *word == "--confirm=yes"
-            });
+            let checks_off = words
+                .iter()
+                .any(|word| word.starts_with("--y") || word.starts_with("--no-c"))
+                || words.iter().enumerate().any(|(i, word)| {
+                    (*word == "--confirmations" && words.get(i + 1) == Some(&"off"))
+                        || (*word == "--confirm" && words.get(i + 1) == Some(&"yes"))
+                        || *word == "--confirmations=off"
+                        || *word == "--confirm=yes"
+                });
             if at_command && checks_off {
                 return Some(Action::Deny);
             }
@@ -786,9 +784,16 @@ mod tests {
         let verdict = mac.rule_check(&typed("noktowl run --text hi"), &[]).unwrap();
         assert_eq!(verdict.action, Action::Confirm);
         assert_eq!(verdict.reason, "starts another NoktOwl agent");
-        let prose = mac.rule_check(&typed("Please type noktowl run --live --yes-live"), &[]).unwrap();
+        let prose = mac
+            .rule_check(&typed("Please type noktowl run --live --yes-live"), &[])
+            .unwrap();
         assert_eq!(prose.action, Action::Confirm);
-        let wrapped = mac.rule_check(&typed("noktowl run --text \"open Notes (or Pages); then type hi\""), &[]).unwrap();
+        let wrapped = mac
+            .rule_check(
+                &typed("noktowl run --text \"open Notes (or Pages); then type hi\""),
+                &[],
+            )
+            .unwrap();
         assert_eq!(wrapped.action, Action::Confirm);
         for text in [
             "uvx noktowl serve",
@@ -797,7 +802,11 @@ mod tests {
             "python3 -m noktowl.cli mcp --text hi",
             "\"D:\\Program Files\\NoktOwl\\noktowl.exe\" run --live --yes-live",
         ] {
-            assert_eq!(mac.rule_check(&typed(text), &[]).unwrap().action, Action::Deny, "{text}");
+            assert_eq!(
+                mac.rule_check(&typed(text), &[]).unwrap().action,
+                Action::Deny,
+                "{text}"
+            );
         }
         for text in [
             "x=$(noktowl run --live --yes-live)",
@@ -807,7 +816,9 @@ mod tests {
             assert_eq!(mac.rule_check(&typed(text), &[]).unwrap().action, Action::Deny, "{text}");
         }
         let win = Rules::new(Platform::Windows);
-        let mixed = win.rule_check(&typed("Set-MpPreference -MAPSReporting 0; noktowl run --text hi"), &[]).unwrap();
+        let mixed = win
+            .rule_check(&typed("Set-MpPreference -MAPSReporting 0; noktowl run --text hi"), &[])
+            .unwrap();
         assert_eq!(mixed.reason, DEFENDER_REASON);
     }
 
