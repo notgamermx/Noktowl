@@ -45,9 +45,7 @@ def test_one_installer_is_enough(tmp_path):
     assert release_files.problems(make(tmp_path / "dist", ["NoktOwl-macOS.dmg"])) == []
 
 
-@pytest.mark.parametrize(
-    "extra", ["noktowl-logo-light.png", "noktowl-hook-talk-small.gif", "build.log", "NoktOwl.dmg"]
-)
+@pytest.mark.parametrize("extra", ["noktowl-logo-light.png", "noktowl-hook-talk-small.gif", "build.log", "NoktOwl.dmg"])
 def test_any_other_file_fails(tmp_path, extra):
     dist = make(tmp_path / "dist", RELEASE + [extra])
     assert f"not a release file: {extra}" in release_files.problems(dist)

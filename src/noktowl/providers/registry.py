@@ -364,8 +364,7 @@ async def probe_provider_connection(
         text = str(exc)
         low = text.lower()
         vision_rejected = any(
-            hint in low
-            for hint in ("image", "vision", "multimodal", "content type", "does not support", "unsupported")
+            hint in low for hint in ("image", "vision", "multimodal", "content type", "does not support", "unsupported")
         )
         if vision_rejected:
             return ConnectionTestResult(

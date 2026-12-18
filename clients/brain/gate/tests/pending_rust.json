@@ -315,14 +315,6 @@
     },
     {
       "c": {
-        "text": "noktowl run --text hi",
-        "verb": "type"
-      },
-      "p": "macos",
-      "pr": "#298"
-    },
-    {
-      "c": {
         "text": "nohup noktowl run --live --yes-live",
         "verb": "type"
       },
