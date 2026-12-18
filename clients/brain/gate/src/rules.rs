@@ -241,29 +241,24 @@ pub fn is_focus_key(cmd: &Command) -> bool {
 fn agent_command(text: &str) -> Option<Action> {
     static COMMAND: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
     let command = COMMAND.get_or_init(|| {
-        regex::Regex::new(r"(?i)(?:noktowl)(?:-client)?(?:\\.exe)?\\s+(?:run|serve|connect|mcp)\\b")
+        regex::Regex::new(r"(?i)noktowl(?:-client)?(?:\\.exe)?\\s+(?:run|serve|connect|mcp)\\b")
             .expect("agent command pattern compiles")
     });
     let mut readings = vec![text.to_string(), normalize_for_deny(text)];
     readings.dedup();
     for reading in readings {
         for found in command.find_iter(&reading) {
-            let start = found.start();
-            let mut j = start;
-            while j > 0 && (reading.as_bytes()[j - 1].is_ascii_whitespace()
-                || matches!(reading.as_bytes()[j - 1], b'\\'' | b'"' | b'('))
-            {
-                j -= 1;
-            }
-            let at_command = j == 0
-                || matches!(reading.as_bytes()[j - 1], b';' | b'&' | b'|' | b'\\n' | b'\\r')
-                || reading[j..start].chars().any(|ch| LINE_BREAKS.contains(&ch));
+            let prefix = &reading[..found.start()];
+            let trimmed = prefix.trim_end_matches(|ch: char| ch.is_whitespace() || matches!(ch, '\\'' | '"' | '('));
+            let at_command = trimmed.is_empty()
+                || trimmed.ends_with([';', '&', '|'])
+                || prefix[trimmed.len()..].chars().any(|ch| LINE_BREAKS.contains(&ch));
             if !at_command {
                 continue;
             }
 
             let tail = &reading[found.end()..];
-            let end = tail.find([';', '&', '|', '\\n', '\\r', ')', '`']).unwrap_or(tail.len());
+            let end = tail.find(|ch| matches!(ch, ';' | '&' | '|' | '\\n' | '\\r' | ')' | '`')).unwrap_or(tail.len());
             let args = tail[..end].to_ascii_lowercase();
             let words: Vec<&str> = args.split_ascii_whitespace().collect();
             let checks_off = words.iter().any(|word| word.starts_with("--y") || word.starts_with("--no-c"))
