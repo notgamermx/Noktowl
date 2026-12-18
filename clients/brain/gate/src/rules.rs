@@ -813,7 +813,11 @@ mod tests {
             "\u{60}noktowl run --live --yes-live\u{60}",
             "noktowl run --live \\\u{2028}--yes-live",
         ] {
-            assert_eq!(mac.rule_check(&typed(text), &[]).unwrap().action, Action::Deny, "{text}");
+            assert_eq!(
+                mac.rule_check(&typed(text), &[]).unwrap().action,
+                Action::Deny,
+                "{text}"
+            );
         }
         let win = Rules::new(Platform::Windows);
         let mixed = win
