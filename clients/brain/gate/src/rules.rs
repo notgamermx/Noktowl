@@ -235,43 +235,103 @@ pub fn is_focus_key(cmd: &Command) -> bool {
     }
 }
 
-// Detect a second NoktOwl agent typed into a terminal. The Python gate
-// checks both the literal text and the shell-normalized reading, so quoting
-// tricks such as no''ktowl cannot bypass this rule.
+// Detect a second NoktOwl agent typed into a terminal.
 fn agent_command(text: &str) -> Option<Action> {
     static COMMAND: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
     let command = COMMAND.get_or_init(|| {
-        regex::Regex::new(r"(?i)noktowl(?:-client)?(?:\.exe)?\s+(?:run|serve|connect|mcp)\b")
-            .expect("agent command pattern compiles")
+        regex::Regex::new(
+            r#"(?ix)
+            (?:
+                (?:[A-Za-z0-9_~.$:%-]+[/\\])* (?:python[0-9.]*|py)(?:\.exe)?["']?
+                (?:\s+-[\w.]+)* \s+-m \s+noktowl(?:\.cli)?
+              |
+                (?:(?:uvx|pipx\s+run|uv\s+(?:tool\s+)?run)\s+)?
+                (?:["'][^"'\\r\\n]*[/\\]|[A-Za-z0-9_~.$:%-]*[/\\])?
+                noktowl(?:-client)?(?:\.exe)?["']?
+            )
+            \s+(?:run|serve|connect|mcp)\b
+            "#
+        ).expect("agent command pattern compiles")
     });
-    let mut readings = vec![text.to_string(), normalize_for_deny(text)];
-    readings.dedup();
-    for reading in readings {
-        for found in command.find_iter(&reading) {
-            let prefix = &reading[..found.start()];
-            let trimmed = prefix.trim_end_matches(|ch: char| ch.is_whitespace() || matches!(ch, '\'' | '"' | '('));
-            let at_command = trimmed.is_empty()
-                || trimmed.ends_with(';') || trimmed.ends_with('&') || trimmed.ends_with('|')
-                || prefix[trimmed.len()..].chars().any(|ch| LINE_BREAKS.contains(&ch));
-            if !at_command {
-                continue;
+
+    let join_continuations = |s: &str| {
+        let chars: Vec<char> = s.chars().collect();
+        let mut out = String::with_capacity(s.len());
+        let mut i = 0;
+        while i < chars.len() {
+            if chars[i] == '\\' && i + 1 < chars.len() && LINE_BREAKS.contains(&chars[i + 1]) {
+                i += 2;
+            } else {
+                out.push(chars[i]);
+                i += 1;
             }
+        }
+        out
+    };
+    let readings = [
+        join_continuations(text),
+        join_continuations(&normalize_for_deny(text)),
+    ];
+
+    let mut confirmation = false;
+    for reading in readings.iter() {
+        for found in command.find_iter(reading) {
+            let prefix = &reading[..found.start()];
+            let trimmed = prefix.trim_end_matches(|ch: char| {
+                ch.is_whitespace() || matches!(ch, '\'' | '"' | '(' | '\u{60}')
+            });
+            let at_command = trimmed.is_empty()
+                || trimmed.ends_with(';')
+                || trimmed.ends_with('&')
+                || trimmed.ends_with('|')
+                || prefix[trimmed.len()..].chars().any(|ch| LINE_BREAKS.contains(&ch))
+                || (trimmed.ends_with('$') && prefix[trimmed.len()..].starts_with('('));
 
             let tail = &reading[found.end()..];
-            let end = tail.find(|ch| matches!(ch, ';' | '&' | '|' | '\n' | '\r' | ')' | '`')).unwrap_or(tail.len());
+            let mut quote = None;
+            let mut escaped = false;
+            let mut end = tail.len();
+            for (i, ch) in tail.char_indices() {
+                if escaped {
+                    escaped = false;
+                    continue;
+                }
+                if ch == '\\' && quote != Some('\'') {
+                    escaped = true;
+                    continue;
+                }
+                if let Some(q) = quote {
+                    if ch == q {
+                        quote = None;
+                    }
+                    continue;
+                }
+                if ch == '\'' || ch == '"' {
+                    quote = Some(ch);
+                    continue;
+                }
+                if LINE_BREAKS.contains(&ch) || matches!(ch, ';' | '&' | '|' | ')' | '\u{60}') {
+                    end = i;
+                    break;
+                }
+            }
             let args = tail[..end].to_ascii_lowercase();
             let words: Vec<&str> = args.split_ascii_whitespace().collect();
-            let checks_off = words.iter().any(|word| word.starts_with("--y") || word.starts_with("--no-c"))
-                || words.iter().enumerate().any(|(i, word)| {
-                    (*word == "--confirmations" && words.get(i + 1) == Some(&"off"))
-                        || (*word == "--confirm" && words.get(i + 1) == Some(&"yes"))
-                        || *word == "--confirmations=off"
-                        || *word == "--confirm=yes"
-                });
-            return Some(if checks_off { Action::Deny } else { Action::Confirm });
+            let checks_off = words.iter().any(|word| {
+                word.starts_with("--y") || word.starts_with("--no-c")
+            }) || words.iter().enumerate().any(|(i, word)| {
+                (*word == "--confirmations" && words.get(i + 1) == Some(&"off"))
+                    || (*word == "--confirm" && words.get(i + 1) == Some(&"yes"))
+                    || *word == "--confirmations=off"
+                    || *word == "--confirm=yes"
+            });
+            if at_command && checks_off {
+                return Some(Action::Deny);
+            }
+            confirmation = true;
         }
     }
-    None
+    confirmation.then_some(Action::Confirm)
 }
 
 /// The rule layer of one gate (one session).
@@ -371,18 +431,18 @@ impl Rules {
             if deny_text(&normalize_for_deny(text)) || (self.platform == Platform::Windows && windows_deny_text(text)) {
                 return Some(Verdict::new(Action::Deny, "dangerous shell text"));
             }
-            if let Some(action) = agent_command(text) {
-                let reason = if action == Action::Deny {
-                    "starts another NoktOwl agent with its checks off"
-                } else {
-                    "starts another NoktOwl agent"
-                };
-                return Some(Verdict::new(action, reason));
+            let agent = agent_command(text);
+            if agent == Some(Action::Deny) {
+                return Some(Verdict::new(
+                    Action::Deny,
+                    "starts another NoktOwl agent with its checks off",
+                ));
             }
-            // Python asks for a Defender change only after its NoktOwl
-            // agent deny; the Rust agent rules (#346) go before this line.
             if self.platform == Platform::Windows && windows_asks(text) {
                 return Some(Verdict::new(Action::Confirm, DEFENDER_REASON));
+            }
+            if agent == Some(Action::Confirm) {
+                return Some(Verdict::new(Action::Confirm, "starts another NoktOwl agent"));
             }
             // A command spelled in escape codes ($'\x73'udo) asks, whatever
             // the quoting around it.
@@ -726,7 +786,20 @@ mod tests {
         let verdict = mac.rule_check(&typed("noktowl run --text hi"), &[]).unwrap();
         assert_eq!(verdict.action, Action::Confirm);
         assert_eq!(verdict.reason, "starts another NoktOwl agent");
-        assert!(mac.rule_check(&typed("Please type noktowl run --live --yes-live"), &[]).is_none());
+        let prose = mac.rule_check(&typed("Please type noktowl run --live --yes-live"), &[]).unwrap();
+        assert_eq!(prose.action, Action::Confirm);
+        let wrapped = mac.rule_check(&typed("noktowl run --text \"open Notes (or Pages); then type hi\""), &[]).unwrap();
+        assert_eq!(wrapped.action, Action::Confirm);
+        for text in [
+            "x=$(noktowl run --live --yes-live)",
+            "\u{60}noktowl run --live --yes-live\u{60}",
+            "noktowl run --live \\\u{2028}--yes-live",
+        ] {
+            assert_eq!(mac.rule_check(&typed(text), &[]).unwrap().action, Action::Deny, "{text}");
+        }
+        let win = Rules::new(Platform::Windows);
+        let mixed = win.rule_check(&typed("Set-MpPreference -MAPSReporting 0; noktowl run --text hi"), &[]).unwrap();
+        assert_eq!(mixed.reason, DEFENDER_REASON);
     }
 
     #[test]
