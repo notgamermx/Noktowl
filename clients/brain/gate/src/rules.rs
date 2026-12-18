@@ -246,7 +246,7 @@ fn agent_command(text: &str) -> Option<Action> {
                 (?:\s+-[\w.]+)* \s+-m \s+noktowl(?:\.cli)?
               |
                 (?:(?:uvx|pipx\s+run|uv\s+(?:tool\s+)?run)\s+)?
-                (?:["'][^"'\\r\\n]*[/\\]|[A-Za-z0-9_~.$:%-]*[/\\])?
+                (?:["'][^"'\r\n]*[/\\]|[A-Za-z0-9_~.$:%-]*[/\\])?
                 noktowl(?:-client)?(?:\.exe)?["']?
             )
             \s+(?:run|serve|connect|mcp)\b
@@ -790,6 +790,15 @@ mod tests {
         assert_eq!(prose.action, Action::Confirm);
         let wrapped = mac.rule_check(&typed("noktowl run --text \"open Notes (or Pages); then type hi\""), &[]).unwrap();
         assert_eq!(wrapped.action, Action::Confirm);
+        for text in [
+            "uvx noktowl serve",
+            "pipx run noktowl connect",
+            "python -m noktowl run --text hi",
+            "python3 -m noktowl.cli mcp --text hi",
+            "\"D:\\Program Files\\NoktOwl\\noktowl.exe\" run --live --yes-live",
+        ] {
+            assert_eq!(mac.rule_check(&typed(text), &[]).unwrap().action, Action::Deny, "{text}");
+        }
         for text in [
             "x=$(noktowl run --live --yes-live)",
             "\u{60}noktowl run --live --yes-live\u{60}",
