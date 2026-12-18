@@ -251,7 +251,7 @@ fn agent_command(text: &str) -> Option<Action> {
             let prefix = &reading[..found.start()];
             let trimmed = prefix.trim_end_matches(|ch: char| ch.is_whitespace() || matches!(ch, '\'' | '"' | '('));
             let at_command = trimmed.is_empty()
-                || trimmed.ends_with([';', '&', '|'])
+                || trimmed.ends_with(';') || trimmed.ends_with('&') || trimmed.ends_with('|')
                 || prefix[trimmed.len()..].chars().any(|ch| LINE_BREAKS.contains(&ch));
             if !at_command {
                 continue;
